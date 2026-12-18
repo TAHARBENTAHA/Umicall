@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F7F8F5">
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <TextView
+                android:id="@+id/tvStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="اضغطي الزر الأخضر وقولي الاسم"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:textColor="#52605A"
+                android:gravity="center"
+                android:layout_marginTop="4dp"
+                android:layout_marginBottom="14dp" />
+
+            <!-- الزر الصوتي العملاق (مثل Mimallo ولكن بتصميم عصري) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnVoiceCall"
+                android:layout_width="match_parent"
+                android:layout_height="148dp"
+                android:text="اضغط وتكلم"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                android:backgroundTint="#1F7A5A"
+                android:textColor="#FFFFFF"
+                app:cornerRadius="32dp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- زر إضافة جهة اتصال يظهر بوضوح لتسهيل الإعداد -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAddContact"
+                android:layout_width="match_parent"
+                android:layout_height="68dp"
+                android:text="+ إضافة جهة اتصال وتسجيل صوتها"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:backgroundTint="#E3F3EC"
+                android:textColor="#1F7A5A"
+                app:cornerRadius="22dp"
+                android:layout_marginBottom="16dp" />
+
+            <!-- شبكة بطاقات جهات الاتصال الكبيرة (عمودان مثل Mimallo) -->
+            <GridLayout
+                android:id="@+id/contactsGrid"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:columnCount="2"
+                android:useDefaultMargins="true" />
+
+        </LinearLayout>
+    </ScrollView>
+
+    <!-- شريط الإعدادات المحمي بضغطة مطولة ثانيتين مثل Mimallo -->
+    <TextView
+        android:id="@+id/tvCaretakerBar"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:background="#E8EEEA"
+        android:gravity="center"
+        android:text="اضغط هنا ثانيتين لفتح إعدادات المشرف"
+        android:textColor="#52605A"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

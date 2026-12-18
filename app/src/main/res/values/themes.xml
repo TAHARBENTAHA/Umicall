@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.UmiCall" parent="Theme.Material3.Light.NoActionBar">
+        <item name="colorPrimary">#1F7A5A</item>
+        <item name="android:statusBarColor">#F7F8F5</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">#F7F8F5</item>
+    </style>
+</resources>
