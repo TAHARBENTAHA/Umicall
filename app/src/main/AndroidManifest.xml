@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- الأذونات الأساسية للاتصال والتعرف الصوتي -->
     <uses-permission android:name="android.permission.CALL_PHONE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
@@ -20,7 +19,7 @@
 
     <application
         android:allowBackup="true"
-        android:icon="@drawable/ic_launcher_umi"
+        android:icon="@drawable/ic_launcher_taharmother"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.UmiCall">
@@ -35,7 +34,7 @@
             </intent-filter>
         </activity>
 
-        <!-- خدمة فحص المكالمات الواردة لكتم الرنين ونطق اسم المتصل -->
+        <!-- خدمة استقبال المكالمات: كتم الرنين -> نطق الاسم 3 مرات -> إطلاق الرنين -->
         <service
             android:name=".UmiCallScreeningService"
             android:exported="true"
@@ -44,6 +43,15 @@
                 <action android:name="android.telecom.CallScreeningService" />
             </intent-filter>
         </service>
+
+        <!-- مستقبل حالة المكالمة لإيقاف النطق والرنين فوراً عند الرد أو إنهاء المكالمة -->
+        <receiver
+            android:name=".PhoneStateReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.PHONE_STATE" />
+            </intent-filter>
+        </receiver>
 
     </application>
 </manifest>

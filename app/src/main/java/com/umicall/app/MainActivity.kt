@@ -503,17 +503,12 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun showCallConfirmDialog(contact: SavedContact) {
-        val voiceFile = contact.voicePaths.firstOrNull()?.let { File(it) }
-        if (voiceFile != null && voiceFile.exists()) {
-            ioExecutor.execute { OfflineVoiceMatcher.playPcmFile(voiceFile) }
-        } else {
-            speak("هل تريدين الاتصال بـ ${contact.name}؟")
-        }
-
         MaterialAlertDialogBuilder(this)
             .setTitle("تأكيد الاتصال")
             .setMessage("هل تريدين الاتصال بـ ${contact.name}؟")
             .setPositiveButton("نعم، اتصل الآن") { _, _ ->
+                tts?.stop()
+                IncomingCallAnnouncer.stopAll()
                 ContactStore.incrementCallCount(this, contact.id)
                 dialNumber(contact.phone)
             }
@@ -551,6 +546,8 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     }
 
     private fun dialNumber(phone: String) {
+        tts?.stop()
+        IncomingCallAnnouncer.stopAll()
         if (!hasPermission(Manifest.permission.CALL_PHONE)) {
             requestAllPermissions()
             return
