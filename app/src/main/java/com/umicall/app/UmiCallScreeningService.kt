@@ -11,7 +11,6 @@ class UmiCallScreeningService : CallScreeningService() {
     override fun onScreenCall(callDetails: Call.Details) {
         val number = callDetails.handle?.schemeSpecificPart.orEmpty()
 
-        // كتم الرنين الأصلي مؤقتاً حتى ينتهي نطق الاسم 3 مرات ثم ينطلق الرنين
         val builder = CallResponse.Builder()
             .setDisallowCall(false)
             .setRejectCall(false)
@@ -21,17 +20,21 @@ class UmiCallScreeningService : CallScreeningService() {
         }
         respondToCall(callDetails, builder.build())
 
-        // البحث عن اسم المتصل كما هو مسجل في جهات الاتصال (كنص)
-        val contactName = lookupContactName(number)
-            ?: ContactStore.findByPhone(applicationContext, number)?.name
-
-        val spokenText = if (!contactName.isNullOrBlank()) {
-            contactName
-        } else {
-            val digitsOnly = number.filter { it.isDigit() }
-            val lastTwo = if (digitsOnly.length >= 2) digitsOnly.takeLast(2) else digitsOnly
-            val spaced = lastTwo.toCharArray().joinToString(" ")
-            "رقم مجهول، آخر رقمين $spaced"
+        // الأولوية: اسم النطق العربي المخصص -> اسم جهة الاتصال في الهاتف -> آخر رقمين
+        val saved = ContactStore.findByPhone(applicationContext, number)
+        val spokenText = when {
+            saved != null && saved.spokenName.isNotBlank() -> saved.spokenName.trim()
+            else -> {
+                val phonebookName = lookupContactName(number) ?: saved?.name
+                if (!phonebookName.isNullOrBlank()) {
+                    phonebookName
+                } else {
+                    val digitsOnly = number.filter { it.isDigit() }
+                    val lastTwo = if (digitsOnly.length >= 2) digitsOnly.takeLast(2) else digitsOnly
+                    val spaced = lastTwo.toCharArray().joinToString(" ")
+                    "رقم مجهول، آخر رقمين $spaced"
+                }
+            }
         }
 
         IncomingCallAnnouncer.startAnnouncement(applicationContext, spokenText)

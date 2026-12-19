@@ -10,9 +10,13 @@ data class SavedContact(
     val name: String,
     val phone: String,
     val voicePaths: List<String>,
+    val photoPath: String = "",
+    val spokenName: String = "",
     val colorHex: String = "#1F7A5A",
     val callCount: Int = 0
-)
+) {
+    fun effectiveTtsName(): String = spokenName.trim().ifEmpty { name.trim() }
+}
 
 object ContactStore {
     private const val PREF_NAME = "umi_call_v3_prefs"
@@ -47,6 +51,8 @@ object ContactStore {
                         name = obj.optString("name"),
                         phone = obj.optString("phone"),
                         voicePaths = paths,
+                        photoPath = obj.optString("photoPath", ""),
+                        spokenName = obj.optString("spokenName", ""),
                         colorHex = obj.optString("colorHex", "#1F7A5A"),
                         callCount = obj.optInt("callCount", 0)
                     )
@@ -64,6 +70,8 @@ object ContactStore {
             obj.put("id", c.id)
             obj.put("name", c.name)
             obj.put("phone", c.phone)
+            obj.put("photoPath", c.photoPath)
+            obj.put("spokenName", c.spokenName)
             obj.put("colorHex", c.colorHex)
             obj.put("callCount", c.callCount)
             val vpArr = JSONArray()
@@ -95,6 +103,9 @@ object ContactStore {
         val list = loadAll(context)
         val target = list.firstOrNull { it.id == id }
         target?.voicePaths?.forEach { File(it).delete() }
+        if (!target?.photoPath.isNullOrBlank()) {
+            File(target!!.photoPath).delete()
+        }
         list.removeAll { it.id == id }
         saveAll(context, list)
     }

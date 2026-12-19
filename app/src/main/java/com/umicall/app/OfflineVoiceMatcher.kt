@@ -6,7 +6,6 @@ import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.AudioTrack
 import android.media.MediaRecorder
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -15,13 +14,21 @@ import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.ln
 import kotlin.math.min
-import kotlin.math.sin
 import kotlin.math.sqrt
+
+sealed class VoiceMatchOutcome {
+    data class Matched(val contact: SavedContact, val distance: Double) : VoiceMatchOutcome()
+    data class Ambiguous(val first: SavedContact, val second: SavedContact) : VoiceMatchOutcome()
+    object NoMatch : VoiceMatchOutcome()
+}
 
 object OfflineVoiceMatcher {
     const val SAMPLE_RATE = 16000
     private const val FRAME_SIZE = 320 // 20 ms
     private const val HOP_SIZE = 160   // 10 ms
+    private const val ABS_THRESHOLD = 2.55
+    private const val MARGIN_THRESHOLD = 0.12
+
     private val BAND_FREQS = doubleArrayOf(
         200.0, 320.0, 460.0, 650.0, 900.0, 1200.0,
         1600.0, 2100.0, 2700.0, 3400.0, 4200.0, 5200.0
@@ -121,7 +128,7 @@ object OfflineVoiceMatcher {
             for (r in 0 until repeatCount) {
                 track.write(bytes, 0, bytes.size)
                 if (r < repeatCount - 1) {
-                    val silence = ByteArray(SAMPLE_RATE) // 0.5s pause
+                    val silence = ByteArray(SAMPLE_RATE)
                     track.write(silence, 0, silence.size)
                 }
             }
@@ -132,32 +139,42 @@ object OfflineVoiceMatcher {
         }
     }
 
-    fun findBestMatch(querySamples: ShortArray, contacts: List<SavedContact>): Pair<SavedContact, Double>? {
+    // مطابقة محسّنة بعتبة ثقة + فحص الهامش بين الأول والثاني لمنع الأخطاء
+    fun matchWithMargin(querySamples: ShortArray, contacts: List<SavedContact>): VoiceMatchOutcome {
         val queryFeat = extractFeatures(querySamples)
-        if (queryFeat.size < 6) return null
+        if (queryFeat.size < 6) return VoiceMatchOutcome.NoMatch
 
-        var bestContact: SavedContact? = null
-        var bestDist = Double.MAX_VALUE
+        val scores = mutableListOf<Pair<SavedContact, Double>>()
 
         for (contact in contacts) {
+            var minContactDist = Double.MAX_VALUE
             for (path in contact.voicePaths) {
                 val refSamples = loadPcm(File(path)) ?: continue
                 val refFeat = extractFeatures(refSamples)
                 if (refFeat.size < 6) continue
                 val d = dtwDistance(queryFeat, refFeat)
-                if (d < bestDist) {
-                    bestDist = d
-                    bestContact = contact
-                }
+                if (d < minContactDist) minContactDist = d
+            }
+            if (minContactDist < Double.MAX_VALUE) {
+                scores.add(Pair(contact, minContactDist))
             }
         }
 
-        // عتبة أمان لتجنب المطابقة العشوائية في الضوضاء
-        return if (bestContact != null && bestDist < 2.6) {
-            Pair(bestContact, bestDist)
-        } else {
-            null
+        if (scores.isEmpty()) return VoiceMatchOutcome.NoMatch
+        scores.sortBy { it.second }
+
+        val best = scores[0]
+        if (best.second >= ABS_THRESHOLD) return VoiceMatchOutcome.NoMatch
+
+        if (scores.size >= 2) {
+            val second = scores[1]
+            val margin = second.second - best.second
+            if (margin < MARGIN_THRESHOLD && second.second < ABS_THRESHOLD) {
+                return VoiceMatchOutcome.Ambiguous(best.first, second.first)
+            }
         }
+
+        return VoiceMatchOutcome.Matched(best.first, best.second)
     }
 
     private fun trimSilence(samples: ShortArray): ShortArray {
@@ -187,7 +204,7 @@ object OfflineVoiceMatcher {
                 val freq = BAND_FREQS[b]
                 val w = 2.0 * PI * freq / SAMPLE_RATE
                 val coeff = 2.0 * cos(w)
-                var s0 = 0.0
+                var s0: Double
                 var s1 = 0.0
                 var s2 = 0.0
                 for (i in 0 until FRAME_SIZE) {
@@ -200,7 +217,6 @@ object OfflineVoiceMatcher {
                 val power = (s1 * s1 + s2 * s2 - coeff * s1 * s2).coerceAtLeast(1e-9)
                 vec[b] = ln(power)
             }
-            // Mean-variance normalize per frame to reduce microphone volume differences
             var mean = 0.0
             for (v in vec) mean += v
             mean /= vec.size
